@@ -146,7 +146,7 @@ ORDER BY seq DESC LIMIT 10;
 
 开发板通过 MQTT 上传传感器数据，Ubuntu 服务器将数据保存到 MySQL，Windows 浏览器可以查看实时温湿度、历史曲线和采集记录。
 
-![Web 远程监控](docs/images/web_show.jpg)
+![Web 远程监控](docs/images/web_show.png)
 
 
 ## 当前边界
