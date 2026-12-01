@@ -122,7 +122,32 @@ ORDER BY seq DESC LIMIT 10;
 
 ## 运行截图
 
-真实照片还在整理中。建议补充 [硬件和软件运行截图](docs/images/README.md)：开发板与 RS485 接线、LCD 三页面、Windows Web 页面（注意遮挡账号与密码）。这里不使用网上的样机图冒充自己的实物图。
+以下图片均来自 I.MX6ULL 开发板及项目实际运行环境。
+
+### 1. Qt LCD 温湿度实时监控
+
+通过 RS485 读取温湿度传感器数据，在 LCD 上显示实时数值、变化曲线及传感器状态。
+
+![LCD 温湿度监控](docs/images/monitor_show.webp)
+
+### 2. Qt LCD 系统状态监控
+
+查看开发板的 CPU 使用率、内存占用及系统运行信息。
+
+![LCD 系统状态监控](docs/images/information_show.webp)
+
+### 3. Qt LCD 摄像头实时预览
+
+通过 V4L2 读取摄像头画面，并在 Qt 触摸界面中进行实时预览。
+
+![LCD 摄像头预览](docs/images/camera_show.webp)
+
+### 4. Web 远程监控平台
+
+开发板通过 MQTT 上传传感器数据，Ubuntu 服务器将数据保存到 MySQL，Windows 浏览器可以查看实时温湿度、历史曲线和采集记录。
+
+![Web 远程监控](docs/images/web_show.webp)
+
 
 ## 当前边界
 
