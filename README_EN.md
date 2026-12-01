@@ -123,8 +123,6 @@ I have not added hardware photos to this repository yet. A list of the [recommen
 ## Known limitations
 
 - **Local-network demo only:** MQTT uses unencrypted TCP; Flask is a development server with no web login. Do not expose MQTT, Flask or MySQL ports directly to the Internet.
-- The browser cannot remotely control the buzzer, camera or gateway process.
-- Camera preview depends on the board's V4L2 driver and the pixel format it supports.
 - The simple single-threaded gateway may temporarily delay sampling during network reconnection; it is not a real-time guarantee.
 
 The core goal is to connect **physical sensing, embedded Linux applications, local persistence, network transport and a usable browser interface** into one working system. Touchscreen process control is documented in [TOUCH_CONTROL_GUIDE.md](TOUCH_CONTROL_GUIDE.md).
