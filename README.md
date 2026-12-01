@@ -124,29 +124,29 @@ ORDER BY seq DESC LIMIT 10;
 
 以下图片均来自 I.MX6ULL 开发板及项目实际运行环境。
 
-### 1. Qt LCD 温湿度实时监控
 
-通过 RS485 读取温湿度传感器数据，在 LCD 上显示实时数值、变化曲线及传感器状态。
+<h2>项目实测展示</h2>
 
-![LCD 温湿度监控](docs/images/monitor_show.jpg)
+<h3>1. Qt LCD 温湿度监控</h3>
+<p align="center">
+  <img src="docs/images/monitor_show.jpg" width="450">
+</p>
 
-### 2. Qt LCD 系统状态监控
+<h3>2. Qt LCD 系统状态监控</h3>
+<p align="center">
+  <img src="docs/images/information_show.jpg" width="450">
+</p>
 
-查看开发板的 CPU 使用率、内存占用及系统运行信息。
+<h3>3. Qt LCD 摄像头预览</h3>
+<p align="center">
+  <img src="docs/images/camera_show.jpg" width="450">
+</p>
 
-![LCD 系统状态监控](docs/images/information_show.jpg)
+<h3>4. Web 远程监控平台</h3>
+<p align="center">
+  <img src="docs/images/web_show.png" width="750">
+</p>
 
-### 3. Qt LCD 摄像头实时预览
-
-通过 V4L2 读取摄像头画面，并在 Qt 触摸界面中进行实时预览。
-
-![LCD 摄像头预览](docs/images/camera_show.jpg)
-
-### 4. Web 远程监控平台
-
-开发板通过 MQTT 上传传感器数据，Ubuntu 服务器将数据保存到 MySQL，Windows 浏览器可以查看实时温湿度、历史曲线和采集记录。
-
-![Web 远程监控](docs/images/web_show.png)
 
 
 ## 当前边界
