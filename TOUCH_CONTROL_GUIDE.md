@@ -1,78 +1,224 @@
-# V4.2 LCD 触摸控制 Linux C 采集进程（中文学习教程）
+# V4.2 LCD 触摸控制采集程序
 
-## 1. 要解决的问题
+## 1. 功能介绍
 
-每次从 MobaXterm 输入 `./edge_gateway_v32 gateway.conf` 启动服务不方便。现在让 **Qt 界面持续运行**，屏幕左下角新增 `启动`、`停止`、`重启采集` 三个触摸按钮。按钮控制的是 **后台采集服务**，而不是 Qt 本身。
+原来的 V4 版本需要在 MobaXterm 终端手动运行 `edge_gateway_v32`，才能开始采集温湿度数据。
 
-> 必须先启动一次 Qt LCD 应用才能点击。停止 Qt 自身后，无法通过已经停止的 Qt 再触摸重启。若要通电就自动出现 Qt 界面，应另行配置开机自启动服务，避免让 UI 负责重启自身。
+V4.2 在原来的 Qt 界面中增加了三个按钮：
 
-## 2. 架构与工作原理
+- **启动**：启动温湿度采集程序。
+- **停止**：停止当前采集程序。
+- **重启采集**：重新启动正在运行的采集程序。
 
-Qt 控制按钮 → `QProcess` 异步执行 `/bin/sh /home/project/gateway_control.sh <动作>` → 脚本只操作 `/home/project/edge_gateway_v32` → 网关继续从 RS485 采集 / SQLite 存储 / MQTT 上传 / UDP 给 Qt。
+Qt 界面和采集程序相互独立。停止采集后，LCD 界面仍然可以正常使用，CPU 信息和摄像头页面也不受影响。
 
-新增内容：
-- `lcd_hmi/mainwindow.h`：声明运行状态和控制函数。
-- `lcd_hmi/mainwindow.cpp`：三按钮、状态文字、异步 QProcess、定时检测 `/proc` 中是否存在网关。
-- `device_scripts/gateway_control.sh`：只允许 start/stop/restart/status，不接收任意 shell 命令；正常发送 SIGTERM，不使用 `kill -9`。
-- `hmi.pro`：无需修改，原来的 Qt Core/Widgets 已包含 QProcess。
+## 2. 实现方式
 
-为什么状态检查使用 `/proc/PID/exe` 而不是 `ps | grep`？因为 `grep` 本身也会出现在进程列表里，容易误判；只比较可执行文件的绝对路径更准确。
+这次主要修改了 Qt 界面，并增加了一个 Shell 脚本，没有改动原来的温湿度采集程序。
 
-为什么使用 QProcess？Qt 的主线程必须持续响应触摸和刷新曲线。运行 shell 脚本需要一些时间，异步 QProcess 不会在等待脚本时卡住界面。
+涉及的文件：
 
-## 3. Ubuntu：编译
+```text
+lcd_hmi/
+├── mainwindow.cpp
+└── mainwindow.h
 
-把 zip 解压到 Downloads，或者仅将修改的两个文件覆盖你现有的 V4 项目同名文件。
+device_scripts/
+└── gateway_control.sh
+```
+
+在 `mainwindow.cpp` 中增加三个触摸按钮，通过 Qt 的 `QProcess` 调用 `gateway_control.sh`。
+
+脚本根据按钮传入的参数执行不同操作：
+
+```bash
+sh gateway_control.sh start
+sh gateway_control.sh stop
+sh gateway_control.sh restart
+sh gateway_control.sh status
+```
+
+实际执行流程如下：
+
+```text
+LCD 点击按钮
+     ↓
+Qt 调用 QProcess
+     ↓
+执行 gateway_control.sh
+     ↓
+启动 / 停止 / 重启 edge_gateway_v32
+     ↓
+更新 LCD 上的采集状态
+```
+
+启动采集后，`edge_gateway_v32` 继续按照原来的流程运行：通过 RS485 读取温湿度，保存到 SQLite，再通过 MQTT 上传到 Ubuntu 服务器，同时向 Qt 发送本地显示数据。
+
+Qt 会定时检查采集程序是否正在运行，并更新按钮状态。
+
+## 3. Ubuntu 编译 Qt 程序
+
+首先进入 Qt 工程目录：
 
 ```bash
 cd ~/Downloads/IMX6ULL-Industrial-Edge-Gateway/lcd_hmi
+```
+
+加载 ARM 交叉编译环境：
+
+```bash
 source /opt/fsl-imx-x11/4.1.15-2.1.0/environment-setup-cortexa7hf-neon-poky-linux-gnueabi
+```
+
+编译程序：
+
+```bash
 qmake hmi.pro
 make -j2
+```
+
+编译完成后，生成新的 Qt 可执行文件：
+
+```text
+edge_hmi_v4_control
+```
+
+可以执行下面的命令确认它是 ARM 程序：
+
+```bash
 file edge_hmi_v4_control
 ```
 
-编译失败时优先看第一个 `error:`，注意新终端必须再次 `source` ARM Qt SDK。`file` 应当出现 ARM ELF。
+## 4. 上传到开发板
 
-## 4. Ubuntu：一次上传程序和脚本到开发板的 eMMC
-
-确认两设备网络互通，Ubuntu 路径为新项目根目录：
+在 Ubuntu 终端进入项目根目录：
 
 ```bash
 cd ~/Downloads/IMX6ULL-Industrial-Edge-Gateway
-scp -O -o HostKeyAlgorithms=+ssh-rsa lcd_hmi/edge_hmi_v4_control device_scripts/gateway_control.sh root@192.168.10.20:/home/project/
 ```
 
-这只覆盖 新的 Qt 二进制（不覆盖原本的 edge_hmi_v4）并新增控制脚本，不删除原有 `edge_gateway_v32`、`gateway.conf`、`gateway.db`。
+将新的 Qt 程序和控制脚本上传到开发板：
 
-## 5. MobaXterm：开始测试
+```bash
+scp -O -o HostKeyAlgorithms=+ssh-rsa \
+lcd_hmi/edge_hmi_v4_control \
+device_scripts/gateway_control.sh \
+root@192.168.10.20:/home/project/
+```
 
-如果旧的 Qt `edge_hmi_v4` 仍在前台运行，先按 Ctrl+C 停止它；不能让两个 Qt 界面同时占用 framebuffer。然后在 MobaXterm：
+上传完成后，开发板的 `/home/project/` 目录中需要有以下文件：
+
+```text
+/home/project/
+├── edge_gateway_v32
+├── gateway.conf
+├── edge_hmi_v4_control
+└── gateway_control.sh
+```
+
+其中 `edge_gateway_v32` 和 `gateway.conf` 是原来已经部署好的文件，不需要重新上传。
+
+## 5. 开发板运行
+
+使用 MobaXterm 连接开发板。
+
+如果旧版 Qt 还在运行，先关闭旧界面，避免两个程序同时占用 LCD。
+
+进入项目目录：
 
 ```bash
 cd /home/project
+```
+
+添加执行权限：
+
+```bash
 chmod +x edge_hmi_v4_control gateway_control.sh
+```
+
+启动 Qt 界面：
+
+```bash
+QT_QPA_PLATFORM=linuxfb:fb=/dev/fb0 ./edge_hmi_v4_control > /tmp/qt_v42.log 2>&1 &
+```
+
+这里使用 `&` 让 Qt 在后台运行，这样 LCD 界面可以一直显示，MobaXterm 终端也能继续输入命令。
+
+Qt 启动后，在 LCD 上点击“启动”，采集程序就会开始运行，不需要再单独输入 `./edge_gateway_v32 gateway.conf`。
+
+## 6. 功能测试
+
+按照下面的顺序测试：
+
+**第一次：启动采集**
+
+打开 Qt 后，点击 LCD 上的“启动”。
+
+温湿度页面开始更新数据，采集状态显示为运行中。
+
+可以在 MobaXterm 中执行：
+
+```bash
 sh /home/project/gateway_control.sh status
 ```
 
-即使网关还没有启动，Qt 也可以显示 UI：
+如果输出：
 
-```bash
-QT_QPA_PLATFORM=linuxfb:fb=/dev/fb0 ./edge_hmi_v4_control
+```text
+running
 ```
 
-屏幕左下角：`采集：已停止`，`启动` 可以点击。点击后应变成 `采集：运行中`。点击 `停止` 后变成已停止，温湿度页面稍后显示离线；数据库历史记录不会删除。再次 `启动` 或 `重启采集` 就能恢复采集。CPU/内存和摄像头页面不需要停止。
+说明采集程序正在运行。
 
-备注：已经在运行的 `edge_gateway_v32` 若仍在运行，进入 Qt 后也能识别，防止重复启动；控制脚本支持停止已由 MobaXterm 运行的进程。
+**第二次：停止采集**
 
-## 6. 排错
+点击 LCD 上的“停止”。
 
-- `启动` 被置灰：界面检测到网关正在运行。可先用 `sh /home/project/gateway_control.sh status` 检查。
-- 点击启动后报 `找不到可执行程序`：检查 `/home/project/edge_gateway_v32` 和执行权限。
-- 点击停止未停止：检查是否存在多个旧网关进程和 `/tmp/edge_gateway_v32.log`；脚本不会强制 SIGKILL。
-- 触摸无响应：确认 Qt 触摸设备输入节点仍正常，原来的 3 个菜单可点击。
-- 重启后网关无法连 MQTT：检查 `eth0` 地址、Ubuntu 服务是否启动、板端时间校准。
+采集程序停止，温湿度不再更新，但 Qt 界面仍然正常运行。
 
-### 权限与安全
+再次检查：
 
-Qt 目前在 MobaXterm root 会话启动，因此它能正常管理网关。不要把这个控制脚本扩展为能够执行任意输入命令的 Web 接口；生产系统推荐一个权限受限的服务管理器和受认证的控制 API。
+```bash
+sh /home/project/gateway_control.sh status
+```
+
+输出：
+
+```text
+stopped
+```
+
+说明采集程序已经停止。
+
+此时“启动”按钮可以点击，“停止”和“重启采集”按钮变灰。
+
+**第三次：重新启动**
+
+点击“启动”，温湿度恢复采集。
+
+当采集程序正在运行时，也可以点击“重启采集”，让程序先停止再重新启动。
+
+**第四次：检查服务器数据**
+
+Ubuntu 上的 Mosquitto、MySQL 和 `mqtt_ingest.py` 正常运行后，可以查询最新上传的数据：
+
+```bash
+sudo mysql -e "SELECT * FROM edge_gateway.readings ORDER BY seq DESC LIMIT 10;"
+```
+
+点击 LCD 的“启动”后，MySQL 会继续接收新的采集记录；点击“停止”后，开发板停止产生新数据，原来的历史记录仍然保留。
+
+## 7. 最终使用方式
+
+V4.2 不需要设置开机自启动。
+
+每次开发板开机后，确认网络和系统时间正常，在 MobaXterm 中执行：
+
+```bash
+cd /home/project
+QT_QPA_PLATFORM=linuxfb:fb=/dev/fb0 ./edge_hmi_v4_control > /tmp/qt_v42.log 2>&1 &
+```
+
+接下来直接使用 LCD 上的三个按钮控制采集程序即可。
+
+相比我原来写的版本，V4.2 不需要反复进入终端启动或停止采集程序，同时保留了原来的温湿度监控、系统信息、摄像头预览、SQLite 本地存储和 MQTT 上传功能。
