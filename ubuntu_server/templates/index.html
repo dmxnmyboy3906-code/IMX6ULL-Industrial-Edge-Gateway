@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <meta name="color-scheme" content="dark"/>
+  <title>I.MX6ULL · 工业物联网远程监控平台</title>
+  <link rel="stylesheet" href="/static/style.css"/>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand"><div class="brandicon">◈</div><div><strong>EDGE<span>·</span>GATEWAY</strong><small>工业边缘网关 · V4.1</small></div></div>
+    <div class="sideheading">监控系统</div>
+    <a href="/" class="navitem current">◉ &nbsp; 实时监控</a>
+    <div class="navitem disabled">▤ &nbsp; 设备管理 <span>后续开发</span></div>
+    <div class="navitem disabled">⚑ &nbsp; 报警记录 <span>后续开发</span></div>
+    <div class="navitem disabled">⚙ &nbsp; 远程控制 <span>后续开发</span></div>
+    <div class="sidefoot">I.MX6ULL · Modbus RTU<br/>MQTT · MySQL · Flask</div>
+  </aside>
+  <main class="main">
+    <header class="top"><div><div class="eyebrow">INDUSTRIAL MONITORING SYSTEM</div><h1>设备实时监控</h1><p>开发板上传的真实温湿度 · MySQL 历史数据</p></div><div class="top-right"><div id="health" class="state">连接中…</div><small id="refresh">尚未更新</small></div></header>
+    <section class="toolbar"><label for="device">设备</label><select id="device"><option value="imx6ull_01">imx6ull_01</option></select><label for="count">曲线点数</label><select id="count"><option value="60">最近 60 条</option><option value="180" selected>最近 180 条</option><option value="500">最近 500 条</option></select><span class="spacer"></span><span class="tip">每 3 秒自动刷新 · 北京时间 UTC+8</span></section>
+    <section class="metrics"><div class="metric"><div class="metricname"><span class="dot orange"></span>环境温度</div><div class="value"><span id="temperature">--.-</span><em>°C</em></div><div class="metricbottom">RS485 温度传感器</div></div><div class="metric"><div class="metricname"><span class="dot cyan"></span>环境湿度</div><div class="value"><span id="humidity">--.-</span><em>%RH</em></div><div class="metricbottom">Modbus RTU 数据采集</div></div><div class="metric"><div class="metricname"><span class="dot green"></span>服务器已存记录</div><div class="value"><span id="total">—</span><em>条</em></div><div class="metricbottom">MySQL 持久化 · 不重复入库</div></div><div class="metric"><div class="metricname"><span class="dot purple"></span>最新上传序号</div><div class="value"><span id="seq">—</span><em>SEQ</em></div><div class="metricbottom" id="latest_time">等待新数据</div></div></section>
+    <section class="charts"><div class="panel"><div class="panelhead"><div><h2>温度变化趋势</h2><p>历史采样 · 单位 °C</p></div><span class="pill"><i class="dot orange"></i>Temperature</span></div><canvas id="temp_chart" role="img" aria-label="温度历史趋势曲线"></canvas></div><div class="panel"><div class="panelhead"><div><h2>湿度变化趋势</h2><p>历史采样 · 单位 %RH</p></div><span class="pill"><i class="dot cyan"></i>Humidity</span></div><canvas id="hum_chart" role="img" aria-label="湿度历史趋势曲线"></canvas></div></section>
+    <section class="panel tablepanel"><div class="panelhead"><div><h2>历史采集记录</h2><p>来自 Ubuntu MySQL · 显示最近 20 条</p></div><span class="pill neutral">只读查询</span></div><div class="tablewrap"><table><thead><tr><th>SEQ</th><th>采集时刻（北京时间）</th><th>服务器接收时间</th><th>温度</th><th>湿度</th></tr></thead><tbody id="rows"><tr><td colspan="5" class="empty">正在读取 MySQL …</td></tr></tbody></table></div></section>
+    <footer id="message">正在连接 Ubuntu Web 服务…</footer>
+  </main>
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>

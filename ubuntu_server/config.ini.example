@@ -1,0 +1,15 @@
+# 复制本文件为 config.ini，并修改两处密码；不要把真实密码上传到 GitHub。
+[mysql]
+host = 127.0.0.1
+port = 3306
+user = edgeapp
+password = CHANGE_ME
+database = edge_gateway
+
+[mqtt]
+host = 192.168.10.30
+port = 1883
+user = gateway
+password = CHANGE_ME
+data_topic = factory/gateway01/telemetry
+ack_topic = factory/gateway01/ack

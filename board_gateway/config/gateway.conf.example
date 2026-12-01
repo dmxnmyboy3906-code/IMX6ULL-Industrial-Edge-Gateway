@@ -1,0 +1,12 @@
+# Copy this file to gateway.conf and replace CHANGE_ME.
+# Development LAN only. This version uses unencrypted MQTT TCP on port 1883.
+broker_ip=192.168.10.30
+broker_port=1883
+mqtt_user=gateway
+mqtt_password=CHANGE_ME
+client_id=imx6ull_01
+topic=factory/gateway01/telemetry
+serial_device=/dev/ttymxc2
+interval_sec=2
+# 本地数据库文件路径（开发板 eMMC）
+db_path=/home/project/data/gateway.db
